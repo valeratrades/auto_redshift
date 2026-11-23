@@ -20,10 +20,12 @@
           rs = v_flakes.rs {
             inherit pkgs rust;
           };
+          oldestSupportedVersion = "nightly-2026-06-29";
+          newestSupportedNightly = "nightly-2026-09-26";
           github = v_flakes.github {
             inherit pkgs pname rs;
             enable = true;
-            lastSupportedVersion = "nightly-2026-09-26";
+            inherit oldestSupportedVersion; inherit newestSupportedNightly;
             jobs.default = true;
             publishCachix = "valeratrades";
             release = {
@@ -33,10 +35,10 @@
           readme = v_flakes.readme-fw {
             inherit pkgs pname;
             defaults = true;
-            lastSupportedVersion = "nightly-1.100";
+            inherit oldestSupportedVersion; inherit newestSupportedNightly;
             rootDir = ./.;
             licenses = [{ license = v_flakes.files.licenses.gl; }];
-            badges = [ "msrv" "loc" "ci" ];
+            badges = [ "msrv" "newest_nightly" "loc" "ci" ];
           };
           combined = v_flakes.utils.combine { inherit rust; modules = [ readme github rs ]; };
         in
