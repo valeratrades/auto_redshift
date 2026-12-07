@@ -1,8 +1,8 @@
 use clap::Parser;
 use serde::{Deserialize, Deserializer};
 use v_utils::{
-	macros::{LiveSettings, MyConfigPrimitives, Settings},
 	Timeframe,
+	macros::{LiveSettings, MyConfigPrimitives, Settings},
 };
 
 /// CLI struct with SettingsFlags for clap integration
@@ -25,6 +25,10 @@ pub enum Commands {
 	},
 	/// Debug: run through a whole day from waketime, compressed into `duration`
 	Lapse(LapseArgs),
+	/// Stop acting for `duration`, or until reboot when omitted
+	Suspend {
+		duration: Option<Timeframe>,
+	},
 }
 #[derive(Clone, Debug, clap::Args)]
 pub struct LapseArgs {

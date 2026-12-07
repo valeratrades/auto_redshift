@@ -103,6 +103,28 @@ fn main() {
 		Commands::Start { waketime } => start(settings, waketime),
 		Commands::Dbg { redshift } => debug::set_redshift(&settings.config().unwrap(), redshift),
 		Commands::Lapse(args) => debug::lapse(&settings.config().unwrap(), args),
+		Commands::Suspend { duration } => suspend(duration),
+	}
+}
+
+fn suspend(duration: Option<Timeframe>) {
+	match duration {
+		Some(tf) => {
+			let until = jiff::Timestamp::now().checked_add(tf.duration()).expect("suspend duration within jiff's range");
+			std::fs::write(v_utils::xdg_state_file!("suspended_until"), until.to_string()).unwrap();
+		}
+		None => std::fs::write(v_utils::xdg_runtime_file!("suspended"), "").unwrap(), // runtime dir is tmpfs, so reboot lifts it
+	}
+}
+
+fn suspended() -> bool {
+	if v_utils::xdg_runtime_file!("suspended").exists() {
+		return true;
+	}
+	match std::fs::read_to_string(v_utils::xdg_state_file!("suspended_until")) {
+		Ok(s) => jiff::Timestamp::now() < s.parse::<jiff::Timestamp>().expect("written by `suspend`"),
+		Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
+		Err(e) => panic!("reading suspend lock: {e}"),
 	}
 }
 /// Get current display settings from wlr_gamma_service
@@ -152,6 +174,10 @@ fn start(settings: Arc<LiveSettings>, waketime: Waketime) {
 }
 
 fn set_redshift(settings: &Arc<LiveSettings>, waketime: &Waketime) {
+	if suspended() {
+		info!("suspended, not acting");
+		return;
+	}
 	let config = settings.config().unwrap();
 	let now = Zoned::now();
 	let eval = evaluate_time(now.hour() as u32, now.minute() as u32, waketime, config.redshift_duration, config.steps);
