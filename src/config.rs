@@ -26,12 +26,20 @@ pub enum Commands {
 	/// Debug: run through a whole day from waketime, compressed into `duration`
 	Lapse(LapseArgs),
 	/// Stop acting for `duration`, or until reboot when omitted
-	Suspend {
-		duration: Option<Timeframe>,
-	},
+	Suspend(SuspendArgs),
+}
+#[derive(Clone, Debug, clap::Subcommand)]
+pub enum SuspendAction {
 	/// Lift any active suspend
-	#[command(visible_aliases = ["lift", "remove", "revoke", "undo"])]
-	Unsuspend,
+	#[command(visible_aliases = ["remove", "revoke", "undo"])]
+	Lift,
+}
+#[derive(Clone, Debug, clap::Args)]
+#[command(args_conflicts_with_subcommands = true)]
+pub struct SuspendArgs {
+	pub duration: Option<Timeframe>,
+	#[command(subcommand)]
+	pub action: Option<SuspendAction>,
 }
 #[derive(Clone, Debug, clap::Args)]
 pub struct LapseArgs {

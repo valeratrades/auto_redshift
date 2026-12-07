@@ -5,7 +5,7 @@ use std::{
 };
 
 use clap::Parser;
-use config::{Commands, LiveSettings, Waketime};
+use config::{Commands, LiveSettings, SuspendAction, SuspendArgs, Waketime};
 use jiff::Zoned;
 use tracing::info;
 use v_utils::Timeframe;
@@ -103,8 +103,10 @@ fn main() {
 		Commands::Start { waketime } => start(settings, waketime),
 		Commands::Dbg { redshift } => debug::set_redshift(&settings.config().unwrap(), redshift),
 		Commands::Lapse(args) => debug::lapse(&settings.config().unwrap(), args),
-		Commands::Suspend { duration } => suspend(duration),
-		Commands::Unsuspend => unsuspend(),
+		Commands::Suspend(SuspendArgs {
+			action: Some(SuspendAction::Lift), ..
+		}) => lift_suspend(),
+		Commands::Suspend(SuspendArgs { duration, action: None }) => suspend(duration),
 	}
 }
 
@@ -118,7 +120,7 @@ fn suspend(duration: Option<Timeframe>) {
 	}
 }
 
-fn unsuspend() {
+fn lift_suspend() {
 	for lock in [v_utils::xdg_runtime_file!("suspended"), v_utils::xdg_state_file!("suspended_until")] {
 		match std::fs::remove_file(&lock) {
 			Err(e) if e.kind() != std::io::ErrorKind::NotFound => panic!("removing {}: {e}", lock.display()),
