@@ -42,7 +42,8 @@ pub fn lapse(config: &AppConfig, args: LapseArgs) {
 fn ramp(config: &AppConfig, waketime: &Waketime) -> Vec<(u32, u32, TimeEvaluation)> {
 	let day_m = 24 * 60;
 	let step_m = config.update_interval_m;
-	assert!(step_m > 0 && step_m <= day_m, "update_interval_m must be in 1..=1440");
+	assert!(step_m > 0, "update_interval_m must be in 1..=1440");
+	assert!(step_m <= day_m, "update_interval_m must be in 1..=1440");
 	let start_m = waketime.hours * 60 + waketime.minutes;
 	let mut day: Vec<_> = (0..day_m / step_m)
 		.map(|i| {

@@ -33,6 +33,8 @@ insta = "1.46"
 [lints.clippy]
 get_first = "allow"
 len_zero = "allow"
+if_not_else = "warn"
+integer_division = "warn"
 
 [lints.rust]
 stable_features = "allow"

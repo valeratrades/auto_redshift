@@ -104,6 +104,7 @@ fn main() {
 		Commands::Dbg { redshift } => debug::set_redshift(&settings.config().unwrap(), redshift),
 		Commands::Lapse(args) => debug::lapse(&settings.config().unwrap(), args),
 		Commands::Suspend { duration } => suspend(duration),
+		Commands::Unsuspend => unsuspend(),
 	}
 }
 
@@ -114,6 +115,15 @@ fn suspend(duration: Option<Timeframe>) {
 			std::fs::write(v_utils::xdg_state_file!("suspended_until"), until.to_string()).unwrap();
 		}
 		None => std::fs::write(v_utils::xdg_runtime_file!("suspended"), "").unwrap(), // runtime dir is tmpfs, so reboot lifts it
+	}
+}
+
+fn unsuspend() {
+	for lock in [v_utils::xdg_runtime_file!("suspended"), v_utils::xdg_state_file!("suspended_until")] {
+		match std::fs::remove_file(&lock) {
+			Err(e) if e.kind() != std::io::ErrorKind::NotFound => panic!("removing {}: {e}", lock.display()),
+			_ => {}
+		}
 	}
 }
 

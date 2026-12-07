@@ -29,6 +29,9 @@ pub enum Commands {
 	Suspend {
 		duration: Option<Timeframe>,
 	},
+	/// Lift any active suspend
+	#[command(visible_aliases = ["lift", "remove", "revoke", "undo"])]
+	Unsuspend,
 }
 #[derive(Clone, Debug, clap::Args)]
 pub struct LapseArgs {
