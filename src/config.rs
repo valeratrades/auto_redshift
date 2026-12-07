@@ -64,6 +64,9 @@ pub struct AppConfig {
 	/// Redshift value at full night; brightness and temperature ranges are split into this many steps
 	#[settings(default = 20)]
 	pub steps: u32,
+	/// `suspend` rolls back a change the daemon applied within this long before it
+	#[settings(default = "30s".into())]
+	pub suspend_rollback: Timeframe,
 }
 
 #[derive(Clone, Copy, Debug)]

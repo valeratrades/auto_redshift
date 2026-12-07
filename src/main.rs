@@ -106,11 +106,11 @@ fn main() {
 		Commands::Suspend(SuspendArgs {
 			action: Some(SuspendAction::Lift), ..
 		}) => lift_suspend(),
-		Commands::Suspend(SuspendArgs { duration, action: None }) => suspend(duration),
+		Commands::Suspend(SuspendArgs { duration, action: None }) => suspend(duration, settings.config().unwrap().suspend_rollback),
 	}
 }
 
-fn suspend(duration: Option<Timeframe>) {
+fn suspend(duration: Option<Timeframe>, rollback: Timeframe) {
 	match duration {
 		Some(tf) => {
 			let until = jiff::Timestamp::now().checked_add(tf.duration()).expect("suspend duration within jiff's range");
@@ -118,6 +118,23 @@ fn suspend(duration: Option<Timeframe>) {
 		}
 		None => std::fs::write(v_utils::xdg_runtime_file!("suspended"), "").unwrap(), // runtime dir is tmpfs, so reboot lifts it
 	}
+
+	let record = match std::fs::read_to_string(v_utils::xdg_runtime_file!("last_apply")) {
+		Ok(s) => s,
+		Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,
+		Err(e) => panic!("reading last apply: {e}"),
+	};
+	let mut fields = record.split_whitespace();
+	let at: jiff::Timestamp = fields.next().expect("written by `set_redshift`").parse().expect("written by `set_redshift`");
+	if at.checked_add(rollback.duration()).expect("rollback within jiff's range") < jiff::Timestamp::now() {
+		return;
+	}
+	let previous: Vec<f32> = fields.map(|f| f.parse().expect("written by `set_redshift`")).collect();
+	let [temperature, brightness] = previous[..] else {
+		panic!("display settings at {at} were applied over unknown ones, nothing to roll back to");
+	};
+	info!(temperature, brightness, %at, "rolling back last apply");
+	apply_display_settings(&DisplaySettings { temperature, brightness });
 }
 
 fn lift_suspend() {
@@ -217,6 +234,8 @@ fn set_redshift(settings: &Arc<LiveSettings>, waketime: &Waketime) {
 		if should_apply {
 			info!(brightness = target.brightness, temperature = target.temperature, "applying display settings");
 			apply_display_settings(&target);
+			let previous = current.map(|c| format!(" {} {}", c.temperature, c.brightness)).unwrap_or_default(); // empty: what we replaced is unknown, `suspend` refuses to roll back
+			std::fs::write(v_utils::xdg_runtime_file!("last_apply"), format!("{}{previous}", jiff::Timestamp::now())).unwrap();
 		} else {
 			info!("skipping apply: current values already lower or equal");
 		}
