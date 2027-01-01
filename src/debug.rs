@@ -74,6 +74,7 @@ mod tests {
 			update_interval_m: 10,
 			redshift_duration: Timeframe::from("4h"),
 			steps: 20,
+			suspend_rollback: Timeframe::from("30s"),
 		};
 		let window = ramp(&config, &Waketime { hours: 7, minutes: 10 });
 		let (first, last) = (&window[0], window.last().unwrap());

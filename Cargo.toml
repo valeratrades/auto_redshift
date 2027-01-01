@@ -35,6 +35,9 @@ get_first = "allow"
 len_zero = "allow"
 if_not_else = "warn"
 integer_division = "warn"
+disallowed_methods = "deny"
+float_cmp = "allow"
+undocumented_unsafe_blocks = "warn"
 
 [lints.rust]
 stable_features = "allow"
